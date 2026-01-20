@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FODMAP Checker</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 1.5rem;
+        }
+        .search-box {
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .search-box:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .result {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .green { background: #28a745; }
+        .amber { background: #ffc107; }
+        .red { background: #dc3545; }
+        .food-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .reasoning {
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        .serving {
+            color: #888;
+            font-size: 0.85rem;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .no-results {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+        .disclaimer {
+            margin-top: 30px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <h1>FODMAP Checker</h1>
+    <input type="text" class="search-box" id="search" placeholder="Enter a food (e.g., apple, garlic, rice)" autofocus>
+    <div id="results"></div>
+    <div class="disclaimer">
+        <strong>Disclaimer:</strong> This tool is based on Monash University FODMAP guidelines. Always consult with a dietitian for personalized advice. Serving sizes matter - even low FODMAP foods can become high FODMAP in large quantities.
+    </div>
+
+    <script>
+        const fodmapData = [
+            // GREEN - Low FODMAP
+            { name: "Rice", rating: "green", reasoning: "Low in all FODMAPs. A safe staple grain.", serving: "1 cup cooked" },
+            { name: "Quinoa", rating: "green", reasoning: "Low in FODMAPs. Good protein source.", serving: "1 cup cooked" },
+            { name: "Oats", rating: "green", reasoning: "Low FODMAP in small servings.", serving: "1/2 cup dry" },
+            { name: "Potato", rating: "green", reasoning: "Low in FODMAPs. Safe starch option.", serving: "1 medium" },
+            { name: "Carrot", rating: "green", reasoning: "Low in FODMAPs. Safe vegetable.", serving: "1 medium" },
+            { name: "Cucumber", rating: "green", reasoning: "Very low in FODMAPs.", serving: "1 cup" },
+            { name: "Lettuce", rating: "green", reasoning: "Low in FODMAPs. Safe for salads.", serving: "2 cups" },
+            { name: "Tomato", rating: "green", reasoning: "Low FODMAP in small servings. Roma/common varieties.", serving: "1 small" },
+            { name: "Zucchini", rating: "green", reasoning: "Low in FODMAPs.", serving: "1/2 cup" },
+            { name: "Bell Pepper", rating: "green", reasoning: "Low in FODMAPs. All colors safe.", serving: "1/2 cup" },
+            { name: "Capsicum", rating: "green", reasoning: "Low in FODMAPs. All colors safe.", serving: "1/2 cup" },
+            { name: "Eggplant", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 cup" },
+            { name: "Spinach", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 cup raw" },
+            { name: "Kale", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 cup" },
+            { name: "Green Beans", rating: "green", reasoning: "Low in FODMAPs.", serving: "1/2 cup" },
+            { name: "Bok Choy", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 cup" },
+            { name: "Banana", rating: "green", reasoning: "Unripe/firm bananas are low FODMAP. Ripe bananas higher in fructans.", serving: "1 medium unripe" },
+            { name: "Blueberry", rating: "green", reasoning: "Low in FODMAPs.", serving: "1/4 cup" },
+            { name: "Strawberry", rating: "green", reasoning: "Low in FODMAPs.", serving: "5 medium" },
+            { name: "Orange", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 medium" },
+            { name: "Grapes", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 cup" },
+            { name: "Kiwi", rating: "green", reasoning: "Low in FODMAPs.", serving: "2 small" },
+            { name: "Pineapple", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 cup" },
+            { name: "Cantaloupe", rating: "green", reasoning: "Low in FODMAPs.", serving: "1/2 cup" },
+            { name: "Honeydew", rating: "green", reasoning: "Low in FODMAPs.", serving: "1/2 cup" },
+            { name: "Lemon", rating: "green", reasoning: "Low in FODMAPs.", serving: "Juice of 1" },
+            { name: "Lime", rating: "green", reasoning: "Low in FODMAPs.", serving: "Juice of 1" },
+            { name: "Chicken", rating: "green", reasoning: "Plain meat is FODMAP-free.", serving: "Any amount" },
+            { name: "Beef", rating: "green", reasoning: "Plain meat is FODMAP-free.", serving: "Any amount" },
+            { name: "Pork", rating: "green", reasoning: "Plain meat is FODMAP-free.", serving: "Any amount" },
+            { name: "Fish", rating: "green", reasoning: "Plain fish is FODMAP-free.", serving: "Any amount" },
+            { name: "Salmon", rating: "green", reasoning: "Plain fish is FODMAP-free.", serving: "Any amount" },
+            { name: "Tuna", rating: "green", reasoning: "Plain fish is FODMAP-free.", serving: "Any amount" },
+            { name: "Shrimp", rating: "green", reasoning: "Plain seafood is FODMAP-free.", serving: "Any amount" },
+            { name: "Prawns", rating: "green", reasoning: "Plain seafood is FODMAP-free.", serving: "Any amount" },
+            { name: "Egg", rating: "green", reasoning: "Eggs are FODMAP-free.", serving: "Any amount" },
+            { name: "Tofu", rating: "green", reasoning: "Firm tofu is low FODMAP. Silken tofu is higher.", serving: "2/3 cup firm" },
+            { name: "Tempeh", rating: "green", reasoning: "Low in FODMAPs.", serving: "100g" },
+            { name: "Lactose-free Milk", rating: "green", reasoning: "Lactose removed, safe for IBS.", serving: "1 cup" },
+            { name: "Almond Milk", rating: "green", reasoning: "Low FODMAP in small servings.", serving: "1 cup" },
+            { name: "Hard Cheese", rating: "green", reasoning: "Aged cheeses like cheddar, parmesan are low in lactose.", serving: "40g" },
+            { name: "Cheddar", rating: "green", reasoning: "Aged cheese, low in lactose.", serving: "40g" },
+            { name: "Parmesan", rating: "green", reasoning: "Aged cheese, very low in lactose.", serving: "40g" },
+            { name: "Brie", rating: "green", reasoning: "Low in lactose.", serving: "40g" },
+            { name: "Feta", rating: "green", reasoning: "Low in lactose in small amounts.", serving: "40g" },
+            { name: "Butter", rating: "green", reasoning: "Very low in lactose.", serving: "1 tbsp" },
+            { name: "Olive Oil", rating: "green", reasoning: "FODMAP-free.", serving: "Any amount" },
+            { name: "Coconut Oil", rating: "green", reasoning: "FODMAP-free.", serving: "Any amount" },
+            { name: "Maple Syrup", rating: "green", reasoning: "Low FODMAP sweetener.", serving: "2 tbsp" },
+            { name: "Sugar", rating: "green", reasoning: "Table sugar (sucrose) is low FODMAP.", serving: "1 tbsp" },
+            { name: "Ginger", rating: "green", reasoning: "Low in FODMAPs, good for digestion.", serving: "1 tsp" },
+            { name: "Turmeric", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 tsp" },
+            { name: "Basil", rating: "green", reasoning: "Fresh herbs are low FODMAP.", serving: "1 cup" },
+            { name: "Oregano", rating: "green", reasoning: "Low in FODMAPs.", serving: "Dried or fresh" },
+            { name: "Thyme", rating: "green", reasoning: "Low in FODMAPs.", serving: "Dried or fresh" },
+            { name: "Rosemary", rating: "green", reasoning: "Low in FODMAPs.", serving: "Dried or fresh" },
+            { name: "Chives", rating: "green", reasoning: "Green part only, low FODMAP alternative to onion.", serving: "1 tbsp" },
+            { name: "Spring Onion Green", rating: "green", reasoning: "Green tops only are low FODMAP.", serving: "1/2 cup" },
+            { name: "Scallion Green", rating: "green", reasoning: "Green tops only are low FODMAP.", serving: "1/2 cup" },
+            { name: "Soy Sauce", rating: "green", reasoning: "Low FODMAP in normal amounts.", serving: "2 tbsp" },
+            { name: "Mustard", rating: "green", reasoning: "Low in FODMAPs.", serving: "1 tbsp" },
+            { name: "Mayonnaise", rating: "green", reasoning: "Low FODMAP if no garlic/onion.", serving: "2 tbsp" },
+            { name: "Vinegar", rating: "green", reasoning: "Most vinegars are low FODMAP.", serving: "2 tbsp" },
+            { name: "Peanut", rating: "green", reasoning: "Low in FODMAPs.", serving: "32 nuts" },
+            { name: "Peanut Butter", rating: "green", reasoning: "Low FODMAP in moderate amounts.", serving: "2 tbsp" },
+            { name: "Walnut", rating: "green", reasoning: "Low in FODMAPs.", serving: "10 halves" },
+            { name: "Macadamia", rating: "green", reasoning: "Low in FODMAPs.", serving: "20 nuts" },
+            { name: "Pecan", rating: "green", reasoning: "Low in FODMAPs.", serving: "10 halves" },
+            { name: "Pumpkin Seeds", rating: "green", reasoning: "Low in FODMAPs.", serving: "2 tbsp" },
+            { name: "Sunflower Seeds", rating: "green", reasoning: "Low in FODMAPs.", serving: "2 tbsp" },
+            { name: "Chia Seeds", rating: "green", reasoning: "Low in FODMAPs.", serving: "2 tbsp" },
+            { name: "Sourdough Bread", rating: "green", reasoning: "Spelt sourdough is lower in FODMAPs due to fermentation.", serving: "2 slices" },
+            { name: "Gluten-free Bread", rating: "green", reasoning: "Usually low FODMAP, check ingredients.", serving: "2 slices" },
+            { name: "Corn", rating: "green", reasoning: "Low FODMAP in half cob serving.", serving: "1/2 cob" },
+            { name: "Popcorn", rating: "green", reasoning: "Low in FODMAPs.", serving: "7 cups popped" },
+
+            // AMBER - Moderate FODMAP
+            { name: "Avocado", rating: "amber", reasoning: "Contains sorbitol. Low FODMAP only in 1/8 serving.", serving: "1/8 avocado only" },
+            { name: "Sweet Potato", rating: "amber", reasoning: "Contains mannitol. Low FODMAP in 1/2 cup serving.", serving: "1/2 cup max" },
+            { name: "Butternut Squash", rating: "amber", reasoning: "Moderate in FODMAPs. Keep to 1/4 cup.", serving: "1/4 cup" },
+            { name: "Broccoli", rating: "amber", reasoning: "Heads are lower FODMAP than stalks. Keep to 3/4 cup.", serving: "3/4 cup heads" },
+            { name: "Cabbage", rating: "amber", reasoning: "Moderate in FODMAPs. Keep portions small.", serving: "1/2 cup" },
+            { name: "Brussels Sprouts", rating: "amber", reasoning: "Moderate in fructans. Limit to 2 sprouts.", serving: "2 sprouts" },
+            { name: "Celery", rating: "amber", reasoning: "Moderate in mannitol. Keep to 1/4 stalk.", serving: "1/4 stalk" },
+            { name: "Beetroot", rating: "amber", reasoning: "Contains fructans and GOS. Keep to 2 slices.", serving: "2 slices canned" },
+            { name: "Pumpkin", rating: "amber", reasoning: "Moderate in GOS. Keep to 1/4 cup.", serving: "1/4 cup" },
+            { name: "Cherry Tomato", rating: "amber", reasoning: "Higher in fructose than regular tomatoes. Limit to 4.", serving: "4 tomatoes" },
+            { name: "Ripe Banana", rating: "amber", reasoning: "Ripe bananas higher in fructans than unripe.", serving: "1/3 medium" },
+            { name: "Coconut", rating: "amber", reasoning: "Moderate in sorbitol. Keep portions small.", serving: "1/2 cup shredded" },
+            { name: "Dried Cranberry", rating: "amber", reasoning: "Often contains added sweeteners. Check ingredients.", serving: "1 tbsp" },
+            { name: "Pomegranate", rating: "amber", reasoning: "Moderate in fructose.", serving: "1/4 cup seeds" },
+            { name: "Almonds", rating: "amber", reasoning: "Moderate in GOS. Limit to 10 nuts.", serving: "10 nuts max" },
+            { name: "Hazelnuts", rating: "amber", reasoning: "Moderate in fructans and GOS.", serving: "10 nuts max" },
+            { name: "Oat Milk", rating: "amber", reasoning: "May be moderate depending on brand. Check serving.", serving: "1/2 cup" },
+            { name: "Cream Cheese", rating: "amber", reasoning: "Contains some lactose. Keep to 2 tbsp.", serving: "2 tbsp" },
+            { name: "Cottage Cheese", rating: "amber", reasoning: "Contains lactose. Keep to 2 tbsp.", serving: "2 tbsp" },
+            { name: "Chocolate", rating: "amber", reasoning: "Dark chocolate low FODMAP in small amounts. Milk chocolate contains lactose.", serving: "30g dark" },
+            { name: "Dark Chocolate", rating: "amber", reasoning: "Low FODMAP in small amounts.", serving: "30g" },
+
+            // RED - High FODMAP
+            { name: "Garlic", rating: "red", reasoning: "Very high in fructans. Major IBS trigger. Use garlic-infused oil instead.", serving: "Avoid" },
+            { name: "Onion", rating: "red", reasoning: "Very high in fructans. Major IBS trigger. Use chive or green part of spring onion.", serving: "Avoid" },
+            { name: "Shallot", rating: "red", reasoning: "High in fructans like onion.", serving: "Avoid" },
+            { name: "Leek", rating: "red", reasoning: "High in fructans. White part especially.", serving: "Avoid white part" },
+            { name: "Spring Onion White", rating: "red", reasoning: "White bulb is high in fructans. Green part is safe.", serving: "Avoid white part" },
+            { name: "Scallion White", rating: "red", reasoning: "White bulb is high in fructans. Green part is safe.", serving: "Avoid white part" },
+            { name: "Apple", rating: "red", reasoning: "High in fructose and sorbitol.", serving: "Avoid or limit" },
+            { name: "Pear", rating: "red", reasoning: "Very high in fructose and sorbitol.", serving: "Avoid" },
+            { name: "Mango", rating: "red", reasoning: "High in fructose.", serving: "Avoid or limit" },
+            { name: "Watermelon", rating: "red", reasoning: "High in fructose and mannitol.", serving: "Avoid" },
+            { name: "Peach", rating: "red", reasoning: "High in sorbitol.", serving: "Avoid" },
+            { name: "Nectarine", rating: "red", reasoning: "High in sorbitol.", serving: "Avoid" },
+            { name: "Plum", rating: "red", reasoning: "High in sorbitol.", serving: "Avoid" },
+            { name: "Apricot", rating: "red", reasoning: "High in sorbitol and fructose.", serving: "Avoid" },
+            { name: "Cherry", rating: "red", reasoning: "High in fructose and sorbitol.", serving: "Avoid" },
+            { name: "Blackberry", rating: "red", reasoning: "High in fructose.", serving: "Avoid" },
+            { name: "Dried Fruit", rating: "red", reasoning: "Concentrated FODMAPs due to drying process.", serving: "Avoid most" },
+            { name: "Dates", rating: "red", reasoning: "Very high in fructose.", serving: "Avoid" },
+            { name: "Figs", rating: "red", reasoning: "High in fructose.", serving: "Avoid" },
+            { name: "Prunes", rating: "red", reasoning: "Very high in sorbitol.", serving: "Avoid" },
+            { name: "Raisins", rating: "red", reasoning: "High in fructose.", serving: "Avoid" },
+            { name: "Cauliflower", rating: "red", reasoning: "High in mannitol and polyols.", serving: "Avoid or limit" },
+            { name: "Mushroom", rating: "red", reasoning: "High in mannitol. Most varieties high FODMAP.", serving: "Avoid most" },
+            { name: "Asparagus", rating: "red", reasoning: "High in fructans.", serving: "Avoid" },
+            { name: "Artichoke", rating: "red", reasoning: "Very high in fructans.", serving: "Avoid" },
+            { name: "Snow Peas", rating: "red", reasoning: "High in fructans and GOS.", serving: "Avoid" },
+            { name: "Sugar Snap Peas", rating: "red", reasoning: "High in fructans.", serving: "Avoid" },
+            { name: "Beans", rating: "red", reasoning: "Most beans high in GOS (kidney, black, lima, etc.).", serving: "Avoid most" },
+            { name: "Kidney Beans", rating: "red", reasoning: "High in GOS.", serving: "Avoid" },
+            { name: "Black Beans", rating: "red", reasoning: "High in GOS.", serving: "Avoid" },
+            { name: "Chickpeas", rating: "red", reasoning: "High in GOS and fructans. Canned, drained may be lower.", serving: "Avoid or limit" },
+            { name: "Lentils", rating: "red", reasoning: "High in GOS. Canned, drained may be moderate.", serving: "Avoid or limit" },
+            { name: "Hummus", rating: "red", reasoning: "Contains chickpeas and often garlic.", serving: "Avoid" },
+            { name: "Baked Beans", rating: "red", reasoning: "High in GOS, often contain onion.", serving: "Avoid" },
+            { name: "Milk", rating: "red", reasoning: "High in lactose. Use lactose-free alternative.", serving: "Avoid regular" },
+            { name: "Ice Cream", rating: "red", reasoning: "High in lactose. Choose lactose-free.", serving: "Avoid regular" },
+            { name: "Yogurt", rating: "red", reasoning: "Regular yogurt high in lactose. Choose lactose-free.", serving: "Avoid regular" },
+            { name: "Soft Cheese", rating: "red", reasoning: "Ricotta, cottage cheese higher in lactose.", serving: "Limit" },
+            { name: "Ricotta", rating: "red", reasoning: "High in lactose.", serving: "Avoid or limit" },
+            { name: "Wheat", rating: "red", reasoning: "High in fructans. Not about gluten - about FODMAPs.", serving: "Limit" },
+            { name: "Bread", rating: "red", reasoning: "Regular wheat bread high in fructans.", serving: "Avoid regular wheat" },
+            { name: "Pasta", rating: "red", reasoning: "Regular wheat pasta high in fructans. Try gluten-free.", serving: "Avoid regular wheat" },
+            { name: "Couscous", rating: "red", reasoning: "Made from wheat, high in fructans.", serving: "Avoid" },
+            { name: "Rye", rating: "red", reasoning: "High in fructans.", serving: "Avoid" },
+            { name: "Barley", rating: "red", reasoning: "High in fructans.", serving: "Avoid" },
+            { name: "Honey", rating: "red", reasoning: "Very high in fructose.", serving: "Avoid" },
+            { name: "Agave", rating: "red", reasoning: "Very high in fructose.", serving: "Avoid" },
+            { name: "High Fructose Corn Syrup", rating: "red", reasoning: "High in excess fructose.", serving: "Avoid" },
+            { name: "Sorbitol", rating: "red", reasoning: "Polyol sweetener, high FODMAP.", serving: "Avoid" },
+            { name: "Mannitol", rating: "red", reasoning: "Polyol sweetener, high FODMAP.", serving: "Avoid" },
+            { name: "Xylitol", rating: "red", reasoning: "Polyol sweetener, high FODMAP.", serving: "Avoid" },
+            { name: "Inulin", rating: "red", reasoning: "Added fiber, very high in fructans.", serving: "Avoid" },
+            { name: "Chicory Root", rating: "red", reasoning: "Very high in fructans. Often in fiber supplements.", serving: "Avoid" },
+            { name: "Cashews", rating: "red", reasoning: "High in GOS.", serving: "Avoid" },
+            { name: "Pistachios", rating: "red", reasoning: "High in fructans.", serving: "Avoid" },
+            { name: "Sausage", rating: "red", reasoning: "Often contains garlic, onion, and wheat fillers.", serving: "Check ingredients" },
+            { name: "Processed Meat", rating: "red", reasoning: "Often contains garlic, onion, and other high FODMAP ingredients.", serving: "Check ingredients" },
+            { name: "Gravy", rating: "red", reasoning: "Usually contains onion, garlic, and wheat flour.", serving: "Avoid most" },
+            { name: "Stock", rating: "red", reasoning: "Commercial stocks usually contain onion and garlic.", serving: "Make your own" },
+            { name: "Broth", rating: "red", reasoning: "Commercial broths usually contain onion and garlic.", serving: "Make your own" },
+        ];
+
+        const searchInput = document.getElementById('search');
+        const resultsDiv = document.getElementById('results');
+
+        function search(query) {
+            if (!query.trim()) {
+                resultsDiv.innerHTML = '';
+                return;
+            }
+
+            const q = query.toLowerCase();
+            const matches = fodmapData.filter(item =>
+                item.name.toLowerCase().includes(q)
+            ).slice(0, 10);
+
+            if (matches.length === 0) {
+                resultsDiv.innerHTML = '<div class="no-results">No matches found. Try a different search term.</div>';
+                return;
+            }
+
+            resultsDiv.innerHTML = matches.map(item => `
+                <div class="result">
+                    <div class="result-header">
+                        <div class="indicator ${item.rating}"></div>
+                        <span class="food-name">${item.name}</span>
+                    </div>
+                    <div class="reasoning">${item.reasoning}</div>
+                    <div class="serving">Serving: ${item.serving}</div>
+                </div>
+            `).join('');
+        }
+
+        searchInput.addEventListener('input', (e) => search(e.target.value));
+    </script>
+</body>
+</html>
